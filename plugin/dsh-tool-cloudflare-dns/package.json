@@ -1,0 +1,23 @@
+{
+  "name": "@deepseek-ai/dsh-tool-cloudflare-dns",
+  "version": "0.1.0",
+  "description": "Cloudflare DNS 管理工具（DeepSeek Harness 插件包）：列出域名、增删改查 DNS 记录、跨域名搜索。",
+  "type": "module",
+  "main": "index.js",
+  "license": "MIT",
+  "files": [
+    "index.js",
+    "README.md"
+  ],
+  "keywords": [
+    "cloudflare",
+    "dns",
+    "deepseek-harness",
+    "cordis",
+    "plugin",
+    "tool"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}
