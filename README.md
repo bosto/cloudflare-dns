@@ -1,7 +1,28 @@
-# Cloudflare DNS 命令行管理（本机脚本）
+# Cloudflare DNS 管理工具
 
-在这台机器上用 Cloudflare API 管理你的 DNS 记录。包含一个开箱即用的脚本
-[`cf-dns.sh`](./cf-dns.sh)，以及可选的声明式方案 `dnscontrol`。
+在 Cloudflare 上管理你的 DNS 记录。本仓库提供三种使用方式：
+
+1. **命令行脚本** [`cf-dns.sh`](./cf-dns.sh) — 在本机终端直接管理
+2. **DSH 插件包** [`plugin/dsh-tool-cloudflare-dns/`](./plugin/dsh-tool-cloudflare-dns/) — 让 DeepSeek Harness 的 Agent 在对话中直接操作
+3. **DSH agent preset（持久化）** — 新开会话可选该预设，`cloudflare_dns` 工具自动可用、重启不丢
+
+GitHub: <https://github.com/bosto/cloudflare-dns>
+
+## 项目结构
+
+```
+cloudflare-dns/
+├── cf-dns.sh                                  # 命令行脚本（zones/list/create/update/delete/find）
+├── plugin/
+│   └── dsh-tool-cloudflare-dns/               # DSH 插件包（Cordis plugin，注册 cloudflare_dns 工具）
+│       ├── package.json
+│       └── index.js
+├── plugin-cloudflare-dns.js                   # 会话级动态插件源码副本（同一套逻辑）
+├── tests/
+│   └── mock_api.py                            # 本地模拟 Cloudflare API（安全测试用）
+├── .gitignore                                 # 已排除 .env（token 不入库）
+└── README.md
+```
 
 ## 一、前提条件
 
@@ -147,6 +168,33 @@ export CLOUDFLARE_TOKEN=goodtoken
 **注意事项**：
 - 动态插件在 DSH 进程重启后需要重新激活；重启后对我说「重新启用 cloudflare_dns 插件」即可（版本包已保留，无需重建）。
 - 插件的写操作（create/update/delete）会真实改动你的 DNS，确认时我会先展示将要执行的操作。
+
+## 七·五、持久化 agent preset（发布到 DSH）
+
+为了让工具**重启不丢、开新会话即可用**，已把它发布成 DSH 的用户级 agent preset：
+
+- 预设目录：`~/.dsh/.agent-presets/cloudflare-dns/`（基于 `standard` 复制，含 `cloudflare_dns` 工具行）
+- 插件包已安装到：`~/.dsh/profiles/node_modules/@deepseek-ai/dsh-tool-cloudflare-dns/`（从本仓库 `plugin/` 拷贝）
+- 已验证：`standingKeyFor('cloudflare-dns')` → mount OK
+
+**使用方法**：在 DSH 新建会话时选择预设 **Cloudflare DNS**，会话里即可直接用自然语言操作 DNS（见第七节表格）。
+
+**在别的机器上重新安装**：
+
+```bash
+# 1. 克隆仓库，把插件包拷进 profile 依赖目录
+git clone https://github.com/bosto/cloudflare-dns.git
+cp -R cloudflare-dns/plugin/dsh-tool-cloudflare-dns \
+  ~/.dsh/profiles/node_modules/@deepseek-ai/dsh-tool-cloudflare-dns
+
+# 2. 创建预设（standard 为基础）
+mkdir -p ~/.dsh/.agent-presets/cloudflare-dns
+cp -R <DSH安装路径>/config/agent-presets/standard/* ~/.dsh/.agent-presets/cloudflare-dns/
+# 3. 在 agent.cordis.yml 中加入：
+#   - id: tool-cloudflare-dns
+#     name: '@deepseek-ai/dsh-tool-cloudflare-dns'
+# 4. 保存 token：printf "%s" "你的Token" > ~/.dsh/cloudflare_token
+```
 
 ## 八、安全注意事项
 
